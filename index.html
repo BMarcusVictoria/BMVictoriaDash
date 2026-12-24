@@ -310,9 +310,9 @@
         <a href="https://bm-weekly-ops.netlify.app/" target="_blank" rel="noopener noreferrer">📈 BM Trading Pack ↗</a>
         <a href="https://bmmor.netlify.app/" target="_blank" rel="noopener noreferrer">📋 MOR Scorecard ↗</a>
         <a href="https://bm-ops-excellence-checks.netlify.app/" target="_blank" rel="noopener noreferrer">✨ Ops Excellence Report ↗</a>
-        <a href="#" aria-disabled="true" tabindex="-1" class="disabled" title="URL not yet configured">💬 Guest Sentiment Search</a>
-        <a href="#" aria-disabled="true" tabindex="-1" class="disabled" title="URL not yet configured">⚓ The Brothership</a>
-        <a href="#" aria-disabled="true" tabindex="-1" class="disabled" title="URL not yet configured">🎯 Microsoft Planner</a>
+        <a href="https://client.sentimentsearch.com" target="_blank" rel="noopener noreferrer">💬 Guest Sentiment Search ↗</a>
+        <a href="https://marcusos.netlify.app/login" target="_blank" rel="noopener noreferrer">⚓ The Brothership ↗</a>
+        <a href="https://planner.cloud.microsoft/" target="_blank" rel="noopener noreferrer">🎯 Microsoft Planner ↗</a>
       </nav>
     </div>
     <div class="gm-box">
@@ -333,7 +333,7 @@
       </div>
     </div>
 
-    <!-- Top 7 KPIs -->
+    <!-- Top 7 KPIs (Green = Beat Target, Amber = Bang On Target, Red = Missed Target) -->
     <section class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Weekly Sales</div>
@@ -536,12 +536,14 @@
   </main>
 
   <script>
+    // Returns 'good' (beat target), 'warn' (bang on target), or 'bad' (missed target)
     function ragClass(val, target, mode = "min", eps = 0.0001) {
       if (Math.abs(val - target) <= eps) return "warn";
       if (mode === "min") return val > target ? "good" : "bad";
       return val < target ? "good" : "bad";
     }
 
+    // Dynamically loads ./Weeks/w34.json (or ?week=XX) so future updates only need a new JSON file in Weeks/
     (async function loadWeekData() {
       const params = new URLSearchParams(window.location.search);
       const weekNum = params.get("week") || "34";
@@ -590,4 +592,32 @@
         document.getElementById("kpi-nps").textContent = d.kpis.nps.actual;
         document.getElementById("kpi-nps-sub").className = `kpi-sub ${npsRag}`;
 
-        document.getElementById("kpi-pulse").textContent =
+        document.getElementById("kpi-pulse").textContent = d.kpis.teamPulse.actual.toFixed(1);
+        document.getElementById("kpi-pulse-sub").className = `kpi-sub ${pulseRag}`;
+
+        document.getElementById("th-curr").textContent = `W${d.weekNumber} (w/e ${d.shortDate})`;
+
+        const setCell = (id, text, rag) => {
+          const el = document.getElementById(id);
+          el.textContent = text;
+          el.className = `rag-pill ${rag}`;
+        };
+        setCell("td-sales", `${sign}${d.kpis.sales.vsBudgetPct.toFixed(2)}% (£${d.kpis.sales.actual.toLocaleString()})`, salesRag);
+        setCell("td-labour", `${d.kpis.labour.pctOfSales.toFixed(2)}%`, labourRag);
+        setCell("td-spg", `£${d.kpis.spg.actual.toFixed(2)}`, spgRag);
+        setCell("td-mc", `${d.kpis.marcusChoicePct.actual.toFixed(2)}%`, mcRag);
+        setCell("td-drinks", d.kpis.drinksAttach.actual.toFixed(2), drinksRag);
+        setCell("td-nps", d.kpis.nps.actual, npsRag);
+        setCell("td-pulse", d.kpis.teamPulse.actual.toFixed(1), pulseRag);
+
+        if (d.nextWeekOutlook) {
+          document.getElementById("out-sales").textContent = `£${d.nextWeekOutlook.forecastSales.toLocaleString()}`;
+          document.getElementById("out-labour").textContent = `£${d.nextWeekOutlook.forecastLabourCost.toLocaleString()} (${d.nextWeekOutlook.forecastLabourPct.toFixed(1)}%)`;
+        }
+      } catch (e) {
+        console.warn("Using inline W34 fallback data.", e);
+      }
+    })();
+  </script>
+</body>
+</html>
